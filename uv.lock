@@ -490,11 +490,11 @@ wheels = [
 
 [[package]]
 name = "nodebpy"
-version = "520.6.0"
+version = "530.0.3"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/5d/f1/f16522f7b2c70650e31bab9caeb7f38c05497c9697dc97d21468ab556018/nodebpy-520.6.0.tar.gz", hash = "sha256:21c76873be75cbaf6438dc66ebd8d3ba43a0c8c547786f5700d1ffbba5dcbe1a", size = 298294, upload-time = "2026-07-15T09:19:13.845Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/b7/b1/27572f5f3364f53eed3f4e1ce775978299f9923afec7acb2893d3acbe567/nodebpy-530.0.3.tar.gz", hash = "sha256:52d9330c7503a9e7161b4c05b53ec39b5a5ede3d7ca1936cc0021606e48c23f4", size = 594386, upload-time = "2026-11-12T15:09:27.39Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f9/7e/ab991e7624417c924dd989cafcb71d06e90218a64b05f4455e29ecf59cd7/nodebpy-520.6.0-py3-none-any.whl", hash = "sha256:d738d2974c82acb9a2542c51851ab3bb5815c3aff412d777a965675fb9c3fd8b", size = 339069, upload-time = "2026-07-15T09:19:12.433Z" },
+    { url = "https://files.pythonhosted.org/packages/25/75/e2ebb7fea321664a00d05b953fe9362bb0956ce2d26df9bbd056af280daf/nodebpy-530.0.3-py3-none-any.whl", hash = "sha256:58a80f8bbebea56e13a95fab2e0d400c5c9382d3ca2a5f4d6e022bf0f29b64fb", size = 656173, upload-time = "2026-11-12T15:09:25.967Z" },
 ]
 
 [[package]]

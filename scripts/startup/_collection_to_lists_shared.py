@@ -15,27 +15,100 @@
 # this for a runnable script/node-tree entry of its own.
 
 
-def natural_sort_key(name):
-    """Case-insensitive, natural (numeric-aware) sort key approximating
-    Blender's own BLI_strcasecmp_natural - what Collection Info's "sort
-    alphabetically" (Separate Children checked) actually uses, NOT Python's
-    plain sorted()/str comparison. Plain sorted() is case-SENSITIVE ordinal
-    comparison, which puts every capitalized name before every lowercase one
-    (in ASCII, 'Z' < 'a') - a real, confirmed bug: mixed-case object names
-    desynchronized this tool's row order from Collection Info's actual
-    children order starting at the first lowercase name, silently pointing
-    indices at the wrong object from then on.
+def _isdigit(b):
+    return 48 <= b <= 57
 
-    Each chunk is tagged (0, text) or (1, number) so chunks never compare
-    across types at the same position - avoiding any TypeError from
-    comparing an int to a str.
+
+def _lower(b):
+    return b + 32 if 65 <= b <= 90 else b
+
+
+def _left_number_cmp(s1, i1, s2, i2):
+    """Port of blenlib's left_number_strcmp. Returns (cmp, zero_tiebreak)."""
+    z1 = z2 = 0
+    while i1 < len(s1) and s1[i1] == 48:
+        i1 += 1
+        z1 += 1
+    while i2 < len(s2) and s2[i2] == 48:
+        i2 += 1
+        z2 += 1
+    n = 0
+    while True:
+        d1 = i1 + n < len(s1) and _isdigit(s1[i1 + n])
+        d2 = i2 + n < len(s2) and _isdigit(s2[i2 + n])
+        if d1 and d2:
+            n += 1
+            continue
+        if d1:
+            return 1, 0
+        if d2:
+            return -1, 0
+        break
+    a, b = s1[i1:i1 + n], s2[i2:i2 + n]
+    if a != b:
+        return (-1 if a < b else 1), 0
+    return 0, (1 if z1 > z2 else -1 if z1 < z2 else 0)
+
+
+def blender_strcasecmp_natural(name1, name2):
+    """Port of Blender's BLI_strcasecmp_natural, the comparator the
+    Collection Info (Separate Children) and Collection Children nodes use to
+    order a collection's objects.
+
+    Python approximations of it (lowercase + digit-chunk keys) get most
+    names right but not all. Two confirmed differences:
+      - '.' sorts before every other character, so "St. Kitts" comes before
+        "St-Barthelemy" even though '-' < '.' in ASCII.
+      - Comparison is byte-wise on UTF-8 with ASCII-only case folding, so
+        "Cote" < "Czechia" < "Côte" and "Åland" sorts after "Zimbabwe".
+    Any mismatch silently shifts every Get List Item index after it, so this
+    mirrors the C code instead of approximating it.
     """
-    import re
+    s1 = name1.encode("utf-8")
+    s2 = name2.encode("utf-8")
+    d1 = d2 = 0
+    tiebreak = 0
+    while True:
+        if d1 < len(s1) and d2 < len(s2) and _isdigit(s1[d1]) and _isdigit(s2[d2]):
+            cmp, tb = _left_number_cmp(s1, d1, s2, d2)
+            if cmp:
+                return cmp
+            if not tiebreak:
+                tiebreak = tb
+            d1 += 1
+            while d1 < len(s1) and _isdigit(s1[d1]):
+                d1 += 1
+            d2 += 1
+            while d2 < len(s2) and _isdigit(s2[d2]):
+                d2 += 1
+        if d1 >= len(s1) or d2 >= len(s2):
+            break
+        c1 = _lower(s1[d1])
+        c2 = _lower(s2[d2])
+        if c1 != c2:
+            if c1 == 46:  # '.'
+                return -1
+            if c2 == 46:
+                return 1
+            return -1 if c1 < c2 else 1
+        d1 += 1
+        d2 += 1
+    if tiebreak:
+        return tiebreak
+    # Same up to case/leading zeros (or one is a prefix): plain strcmp.
+    return (s1 > s2) - (s1 < s2)
 
-    return [
-        (1, int(chunk)) if chunk.isdigit() else (0, chunk.lower())
-        for chunk in re.split(r"(\d+)", name) if chunk
-    ]
+
+def natural_sort_key(name):
+    """Sort key giving exactly Blender's Collection Info / Collection
+    Children order - see blender_strcasecmp_natural. Plain sorted() is
+    case-sensitive ('Z' < 'a') and the earlier lowercase+digit-chunk key
+    still disagreed with Blender on '.' vs '-' and non-ASCII names; either
+    one desynchronizes these lists from the node's children order.
+    """
+    import functools
+
+    return functools.cmp_to_key(blender_strcasecmp_natural)(name)
 
 
 def order_collection_objects(collection, include_children=False):
@@ -57,6 +130,69 @@ def order_collection_objects(collection, include_children=False):
     """
     objects = collection.all_objects if include_children else collection.objects
     return sorted(objects, key=lambda o: natural_sort_key(o.name))
+
+
+def probe_collection_children_order(collection):
+    """Ask Geometry Nodes for the real Collection Children order, so the
+    sort above can be checked against what the node actually outputs in
+    this Blender version (it's Blender's internal behavior, not ours).
+
+    Builds a throwaway object + node tree (Collection Children -> Get List
+    Item -> Object Info), evaluates it once per index, and identifies each
+    object by its evaluated geometry's fingerprint. Everything it creates is
+    removed afterwards. Returns a list of object names, with None where the
+    geometry couldn't be told apart from another object's.
+    """
+    import bpy
+
+    objects = list(collection.objects)
+
+    def fingerprint(mesh):
+        n = len(mesh.vertices)
+        if not n:
+            return (0,)
+        pick = (0, n // 2, n - 1)
+        return (n,) + tuple(round(c, 4) for i in pick for c in mesh.vertices[i].co)
+
+    by_print = {}
+    for obj in objects:
+        if obj.type == "MESH":
+            by_print.setdefault(fingerprint(obj.data), []).append(obj.name)
+
+    scene = bpy.context.scene
+    mesh = bpy.data.meshes.new("_order_probe")
+    probe = bpy.data.objects.new("_order_probe", mesh)
+    scene.collection.objects.link(probe)
+    tree = bpy.data.node_groups.new("_order_probe", "GeometryNodeTree")
+    try:
+        tree.interface.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
+        children = tree.nodes.new("GeometryNodeCollectionChildren")
+        children.inputs["Collection"].default_value = collection
+        if "Recursive" in children.inputs:
+            children.inputs["Recursive"].default_value = False
+        get_item = tree.nodes.new("GeometryNodeListGetItem")
+        get_item.socket_type = "OBJECT"
+        info = tree.nodes.new("GeometryNodeObjectInfo")
+        info.transform_space = "ORIGINAL"
+        out = tree.nodes.new("NodeGroupOutput")
+        tree.links.new(children.outputs["Objects"], get_item.inputs["List"])
+        tree.links.new(get_item.outputs["Value"], info.inputs["Object"])
+        tree.links.new(info.outputs["Geometry"], out.inputs[0])
+        modifier = probe.modifiers.new("probe", "NODES")
+        modifier.node_group = tree
+
+        order = []
+        for i in range(len(objects)):
+            get_item.inputs["Index"].default_value = i
+            depsgraph = bpy.context.evaluated_depsgraph_get()
+            depsgraph.update()
+            names = by_print.get(fingerprint(probe.evaluated_get(depsgraph).data), [])
+            order.append(names[0] if len(names) == 1 else None)
+        return order
+    finally:
+        bpy.data.objects.remove(probe, do_unlink=True)
+        bpy.data.meshes.remove(mesh)
+        bpy.data.node_groups.remove(tree)
 
 
 def gather_property_lists(collection, debug=False, log_prefix="[collection_to_lists]",
