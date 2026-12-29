@@ -6,8 +6,9 @@ schema it reads: `config.json.tmpl`, `example.config.json`, and
 `run_onchange_after_configure-blender-paths.sh.tmpl`.
 
 This is a config-management concern, not a Blender feature or plugin - it's kept separate
-from `scripts/startup/`, which holds the actual GIS importers, node builders, and other
-add-on functionality. `scripts/startup/_chezmoi_sync_shim.py` is the only link between the
+from `scripts/startup/`, which holds the Blender-side pieces (the bundled-asset remap
+handler, shared helpers, and the script folders the Script Runner extension loads; the GIS
+tools now live in the AVL GeoViz extension and the script runner in its own extension). `scripts/startup/_chezmoi_sync_shim.py` is the only link between the
 two: a thin re-export so Blender's real startup-scan (which only looks inside
 `scripts/startup/`) still finds a registration entry point, while the real logic lives here.
 
@@ -23,7 +24,8 @@ actually run live in chezmoi's own *source* directory (`chezmoi source-path`, ty
 
 This repo is itself pulled into place by chezmoi as a `git-repo` external (see
 `.chezmoiexternal.toml` in that source directory) - it's the *destination* of that external,
-not the *source* of anything chezmoi templates. The two `.tmpl` files here have already been
+not the *source* of anything chezmoi templates. (2026-12-29: `config.json.tmpl` was re-copied
+verbatim from the live one, and the hook's logic matched apart from its header comment.) The two `.tmpl` files here have previously been
 found to have DRIFTED from the real ones (different templating logic entirely, not just a
 formatting difference) - don't trust them as ground truth for what a given machine will
 actually get, and don't expect editing them here to change any real machine's behavior.
@@ -46,7 +48,13 @@ them in sync.
    nothing (not an error - a machine with no chezmoi setup at all works fine, just without
    any preference sync); an invalid value in one section (an unrecognized device type, a
    missing theme preset, a malformed asset-library entry) prints a warning and skips just
-   that section, without blocking the rest of the file from applying.
+   that section, without blocking the rest of the file from applying. A missing `uv` only
+   skips the venv check (warned once); the venv is still attached and every other section is
+   still applied. `uv sync --check` runs once per session (60 s timeout), and at most one
+   background `uv sync` runs at a time.
+5. Preferences are saved to disk (`save_userpref`) only in normal interactive sessions. In
+   `--background` or `--factory-startup` runs the settings are applied in memory but never
+   saved, so CLI and test runs can't overwrite your real `userpref.blend`.
 
 `example.config.json` (here, genuinely just a reference file - there's no separate "real"
 copy of this one anywhere) is a plain JSON copy of the same shape, with no chezmoi template
@@ -61,7 +69,7 @@ Every top-level key is optional - omit anything you don't want managed.
 | Key | Applies to | Notes |
 |---|---|---|
 | `interface_scale` | `preferences.view.ui_scale` | Applied separately from the rest of `view` below. |
-| `render_device_type` | `preferences.addons['cycles'].preferences.compute_device_type` | One of Blender's real enum values: `NONE`, `CUDA`, `OPTIX`, `HIP`, `METAL`, `ONEAPI` - **all caps**, no mixed-case variants. Validated against the live enum at apply time; an invalid value warns and skips (doesn't block anything else). |
+| `render_device_type` | `preferences.addons['cycles'].preferences.compute_device_type` | One of Blender's real enum values: `NONE`, `CUDA`, `OPTIX`, `HIP`, `METAL`, `ONEAPI` - **all caps**, no mixed-case variants. Not pre-validated (the enum is dynamic and reads as empty in background sessions); the value is assigned directly and Blender's own error, which lists the valid values for this machine, is printed as a warning and the key skipped (doesn't block anything else). |
 | `theme` | `preferences.themes` | A bundled or user interface theme preset, matched by display name (e.g. `"Blender Dark"`, `"Gruvbox Dark"`) against every `*.xml` under `bpy.utils.preset_paths("interface_theme")`, via `bpy.path.display_name()` on each filename. Theme extensions (e.g. `gruvbox_dark` from extensions.blender.org, listed under `extensions`) are found in their extension folders too; after one is first installed, the theme is applied again. Missing preset warns and skips. See `themes/README.md` for checking a bare theme `.xml` (no `blender_manifest.toml`, so it can never be a real Extensions-platform package) into this repo so it's available on every machine without a manual install step. |
 | `input` | `preferences.inputs` | e.g. `select_mouse`, `view_rotate_method`, `use_zoom_to_mouse`. NDOF/3D-mouse settings (`ndof_sensitivity`, `ndof_deadzone`, every other `ndof_*` property) live on this same object and work exactly the same way - see "NDOF/3D-mouse settings" below before copying property names from anywhere other than your own Blender. |
 | `filepaths` | `preferences.filepaths` | Direct passthrough - e.g. `font_directory` (verified: "the default directory to search for loading fonts", i.e. where the Open Font file browser starts). For fonts you want always available without a manual per-machine install step: have chezmoi download them (its own `.chezmoiexternal.toml` file/archive externals - not something this repo's own `config/` module touches, same as `config.json.tmpl` itself per the note above) into one stable directory, then point `font_directory` at it here. No Blender-side "install" concept exists for fonts at all - confirmed `bpy.utils.user_resource('FONTS', ...)` isn't even a valid resource type; a font is just referenced by plain path wherever it lives. `preferences.view.font_path_ui`/`font_path_ui_mono` (Blender's own interface/monospace font, under the `view` key below) work the same way. |
@@ -113,14 +121,10 @@ That prints every `ndof_*` property this Blender build actually has, with your c
 values - trim it to whichever ones you actually want managed and paste the result straight
 into `config.json`'s `input` section.
 
-## Known gaps (as of 2026-09)
+## Known gaps (as of 2026-12)
 
 - No config key currently maps onto Cycles render *engine* settings beyond the device type
   (samples, denoising, etc.) - only what's listed above is implemented.
-- `render_device_type`'s valid-value check depends on being able to introspect
-  `compute_device_type`'s real enum at apply time; in at least one headless/background
-  session this came back as an empty list (fails safe - warns and skips - but the device
-  type then never gets applied in that session either).
 
 ## Fixed 2026-09-18: `theme` never actually matched anything
 

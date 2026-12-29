@@ -1,37 +1,36 @@
 {
-  "interface_scale": {{ if eq .chezmoi.hostname "hex" }} 1.0 {{ else }} 1.25 {{ end }},
-  "render_device_type": "{{ if eq .chezmoi.hostname "bursar" }}NONE{{ else }}OPTIX{{ end }}",
-  "theme": "Deep Grey",
-  "input": {
-    "select_mouse": "LEFT",
-    "view_rotate_method": "TURNTABLE",
-    "use_zoom_to_mouse": true,
-    "use_rotate_around_active": true,
-    "use_auto_perspective": true
-  },
-  "view": {
-    "show_developer_ui": true,
-    "show_tooltips_python": true
-  },
-  "edit": {
-    "undo_steps": 64,
-    "undo_memory_limit": 512
-  },
-  "system": {
-    "memory_cache_limit": 8192,
-    "gpu_backend": "VULKAN"
-  },
-  "experimental": {},
-  "external_tools": {
-    "text_editor": "/usr/bin/code"
-  },
-  "addon_preferences": {
-    "node_wrangler": {}
-  },
+  "interface_scale": {{ .blender.ui_scale }},
+  "render_device_type": "{{ .blender.device }}",
+  "polars_runtime": "{{ get .blender "polars_runtime" }}",
+  "theme": "Gruvbox Dark",
   "asset_libraries": [
     {
       "name": "Personal Assets",
-      "path": "{{ .chezmoi.homeDir }}/blender-assets/"
+      "path": "{{ .chezmoi.homeDir }}/blender-assets/",
+      "import_method": "LINK"
+    },
+    {
+      "name": "AVL Assets",
+      "path": "{{ .chezmoi.homeDir }}/avl-blender-assets/",
+      "import_method": "LINK"
     }
-  ]
+  ],
+  "extensions": [
+    "sun_position",
+    "screencast_keys",
+    "node_arrange",
+    "node_wrangler",
+    "csv_importer",
+    "Quick_Asset_Saver",
+    "math_art",
+    "script_runner",
+    "avl_geoviz",
+    "gruvbox_dark"
+  ],
+  "extension_repositories": [
+    "https://matthewturk.github.io/avl-blender-extensions/index.json"
+  ],
+  "system": {
+    "gpu_backend": "{{ .blender.display_device}}"
+  }
 }

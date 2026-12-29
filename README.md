@@ -10,9 +10,11 @@ It's working for now!
 
 ## Layout
 
-- `scripts/startup/` - the actual Blender add-on functionality (GIS importers, node
-  builders, the dynamic script runner, etc.) - this is what chezmoi symlinks into Blender's
-  real startup directory on each machine.
+- `scripts/startup/` - what chezmoi symlinks into Blender's real startup directory on each
+  machine: the config-sync entry point, the bundled-asset remap handler, shared helpers, and
+  the `user_scripts/`, `node_scripts/` and `node_group_scripts/` folders that the Script Runner
+  extension loads. The GIS/data-viz tools now live in the AVL GeoViz extension
+  (`~/dev/blender-avl-geoviz`) and the script runner in `~/dev/blender-script-runner`.
 - `config/` - the config-sync system (per-machine preference sync) and its schema. Kept
   separate from `scripts/startup/` since it's a config-management concern, not a Blender
   feature - see `config/README.md` for the full schema and how the two are bridged.

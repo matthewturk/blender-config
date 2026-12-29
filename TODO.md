@@ -15,14 +15,13 @@ All 55 managed assets, plus the IGUIDE trade CSVs and `CountryData.h5` (now in `
 - [ ] Fix the hard-coded CSV paths in the IGUIDE nodes (`/data/IGUIDE/…`, `~/data/IGUIDE/…`, `//Trade_*.csv`) to point at `data/` in the AVL library (e.g. `//../data/…` from `IGUIDE/`).
 - [ ] Check the other Syncthing machines: the moved files were deleted from the synced `~/blender-assets`.
 - [ ] Pick the shared network drive mount point and change the "AVL Assets" path in `~/.local/share/chezmoi/dot_config/blender/config.json.tmpl`. Every machine should use the same path.
-- [ ] Before the first git commit in `~/avl-blender-assets`, add a `.gitignore` for `*.blend1` and decide whether `data/CountryData.h5` (154 MB) belongs in git or git-lfs.
 - [ ] Decide on `interp.csv` and the loose OSM/GeoJSON/import scripts still in `~/blender-assets`.
 
 ## AVL library (`~/avl-blender-assets`)
 
-- [ ] Commit `nodes/` (the nodebpy mirror) with the library, and rerun `blender-manager export-code -l ~/avl-blender-assets --blender-bin …` after editing node groups. Optionally add `export-code --check` as a pre-commit hook.
-- [ ] Bump this repo's nodebpy pin (`uv add "nodebpy>=520.40"`): the venv still has 520.6.0, which the startup scripts load.
-- [ ] Node groups nodebpy 520.40 can't rebuild yet (fine for the mirror, blocks making Python the source): Transfer Function Curves (Combine List), Convert Columns / Filter Attribute by Integer List (menu default set before link), Find First Match / String List Intersection (`list_length`), Get Country Code (string socket subscript).
+- [ ] Rerun `blender-manager export-code -l ~/avl-blender-assets --blender-bin …` after editing node groups to keep `nodes/` (the nodebpy mirror) current. (The library is not going into git for now; the team isn't set up for it.)
+- [x] Bump this repo's nodebpy pin: `uv.lock` and the venv have 530.0.3 (2026-11-12).
+- [ ] Node groups nodebpy 520.40 couldn't rebuild (recheck with 530.0.3) (fine for the mirror, blocks making Python the source): Transfer Function Curves (Combine List), Convert Columns / Filter Attribute by Integer List (menu default set before link), Find First Match / String List Intersection (`list_length`), Get Country Code (string socket subscript).
 
 - [ ] Write descriptions in `assets.toml`. 52 of the 55 entries are blank. Blender's style is one short sentence. Edit the file directly or use `e` in the TUI.
 - [ ] Optionally add folder tags (e.g. `[folders."IGUIDE"] tags = ["iguide"]`) and per-asset tags.
@@ -39,7 +38,7 @@ All 55 managed assets, plus the IGUIDE trade CSVs and `CountryData.h5` (now in `
 
 ## blender-manager-tui (`~/dev/blender-manager-tui`)
 
-- [ ] Review and commit the manifest work. It sits on top of the uncommitted scan-cache changes, so it may want two commits.
+- [x] Review and commit the manifest work (committed; repo is clean and in sync with origin).
 - [ ] Try `e` / `b` / `m` / `Shift+A` in the TUI on a managed asset and on an excluded one.
 
 ## This repo
@@ -48,15 +47,15 @@ All 55 managed assets, plus the IGUIDE trade CSVs and `CountryData.h5` (now in `
 - [ ] AVL GeoViz: `country_wireframes.py` re-downloads the Natural Earth zip on every Create/Refresh; cache it.
 - [ ] AVL GeoViz: test `flat_gis_importer.py` building/road/marker imports on 5.4 end to end; its GN input setter was fixed for 5.2+ but only the setter itself was verified.
 
-- [ ] Review and commit the audit fixes: `_attr_io_shared.py`, the `_load_sibling` imports, the `user_scripts/examples/` move, dropping the PPM timer, and `tests/constant_mass_core_test.py`.
+- [x] (Committed in bd9f831) Review and commit the audit fixes: `_attr_io_shared.py`, the `_load_sibling` imports, the `user_scripts/examples/` move, dropping the PPM timer, and `tests/constant_mass_core_test.py`.
 - [ ] Write the FAO→HDF5 conversion script.
 
 ## Extensions
 
-- [ ] Install Script Runner from its GitHub release (`dynamic_script_runner.py` has been removed from this repo).
-- [ ] Install Adaptive Viewport Clipping from `~/dev/blender-viewport-clipping` (`viewport_switch.py` has been removed from this repo).
-- [ ] Publish AVL GeoViz: create the GitHub repo, push, tag `v1.0.0` (needs d3blender public). Its GIS modules are no longer registered from this repo's startup.
-- [ ] In Script Runner's preferences, add `scripts/startup/user_scripts` (Scripts) and `scripts/startup/node_scripts` (Node Scripts) from this repo.
+- [x] Install Script Runner from its GitHub release (2.2.1 installed on 5.4) (`dynamic_script_runner.py` has been removed from this repo).
+- [ ] (Optional, unsure it is used) Install Adaptive Viewport Clipping — v1.1.0 is in the AVL extensions index (`viewport_switch.py` has been removed from this repo).
+- [x] Publish AVL GeoViz: released through v1.5.0 and installed on 5.4 from the AVL extensions index. Its GIS modules are no longer registered from this repo's startup.
+- [x] (Automated by chezmoi_sync `_ensure_script_runner_folders`) In Script Runner's preferences, add `scripts/startup/user_scripts` (Scripts) and `scripts/startup/node_scripts` (Node Scripts) from this repo.
 
 ## Sharing with a team (later)
 

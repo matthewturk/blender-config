@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Command-line GeoJSON -> mesh-file exporter, using this repo's own
-"Import GeoJSON Wireframes" operator (scripts/startup/country_wireframes.py)
+"""Command-line GeoJSON -> mesh-file exporter, using the
+"Import GeoJSON Wireframes" operator (country_wireframes.py in the AVL
+GeoViz extension, loaded by cli/_startup_loader.py)
 - the exact same mechanism the "Import > GeoJSON Wireframes" panel button
 runs, just driven headlessly instead of through the UI.
 
