@@ -1,5 +1,6 @@
 from . import _chezmoi_sync_shim as chezmoi_sync
 from . import get_extension_keys
+from . import remap_bundled_assets
 import bpy
 
 # The GIS and data-viz tools now live in the AVL GeoViz extension
@@ -25,12 +26,14 @@ def register():
     # Pass registration downstream to your sync logic
     chezmoi_sync.register()
     get_extension_keys.register()
+    remap_bundled_assets.register()
 
 
 def unregister():
     # Allow safe unregistering if needed
     chezmoi_sync.unregister()
     get_extension_keys.unregister()
+    remap_bundled_assets.unregister()
 
 
 if __name__ == "__main__":
