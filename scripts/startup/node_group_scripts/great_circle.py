@@ -1,7 +1,8 @@
 """Node group "Make Curves" as nodebpy code.
 
 Exported by Script Runner from /home/mturk/avl-blender/Globe with Links.blend
-on 2026-11-13 with nodebpy 530.0.3.
+on 2026-11-13 with nodebpy 530.0.3. Hand-edited 2026-12-29 so it builds with
+nodebpy 530.0.3 (Find First Match list nodes; Resolution subtype="" removed).
 Put it in a Script Runner Node Groups folder and its groups are created
 in every file that doesn't have them.
 """
@@ -117,8 +118,11 @@ class FindFirstMatch(CustomGeometryGroup):
         switch = g.Compare.integer.equal(g.ListLength.integer(index_values), 0).o.result.switch.closure(closure_zone_1.closure, closure_zone.closure)
         evaluate_closure = g.EvaluateClosure(switch)
         index_list_2 = evaluate_closure.outputs.integer("Index List")
-        filter_list = index_list_2.output.filter(g.Compare.string.equal(g.GetListItem.string(values, g.Index()), to_find))
-        (filter_list.list_length() > 0).switch.integer(-1, filter_list[0]) >> value
+        # The closure's "Index List" is a list, but nodebpy 530.0.3 types the
+        # evaluated output as a plain IntegerSocket (no .filter/.list_length),
+        # so the list nodes are spelled out explicitly here.
+        filter_list = g.FilterList.integer(index_list_2.output, g.Compare.string.equal(g.GetListItem.string(values, g.Index()), to_find)).o.selection
+        (g.ListLength.integer(filter_list) > 0).switch.integer(-1, g.GetListItem.integer(filter_list, 0)) >> value
 
 
 class BiggestIsland(CustomGeometryGroup):
@@ -215,7 +219,7 @@ class GreatCircle(CustomGeometryGroup):
     def _build_group(self, tree: TreeBuilder[GeometryNodeTree]) -> None:
         position_1 = tree.inputs.vector("Position 1", (0.0, 0.0, 0.0))
         position_2 = tree.inputs.vector("Position 2", (0.0, 0.0, 0.0))
-        resolution = tree.inputs.integer("Resolution", 256, description="The number of points on the arc", min_value=2, max_value=256, subtype="")
+        resolution = tree.inputs.integer("Resolution", 256, description="The number of points on the arc", min_value=2, max_value=256)
         safety_expansion_factor = tree.inputs.float("Safety Expansion Factor", 0.1, min_value=-10_000.0, max_value=10_000.0)
         curve = tree.outputs.geometry("Curve")
 
